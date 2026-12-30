@@ -2,6 +2,8 @@
 
 A village-focused replacement of the original RESQAI smart-city prototype. GramResQ models a fictional panchayat, five surrounding localities, blocked rural roads, response teams and relief shelters. It is a **training and portfolio demonstration**, not an emergency service, clinical triage system or real navigation/dispatch tool. No real calls, alerts or messages are sent.
 
+**Live demo:** [Open GramResQ](https://tharun-gramresq.onrender.com) · [Health check](https://tharun-gramresq.onrender.com/health). Free, temporary memory-mode exercise; initial cold start may take time.
+
 ## Why rural?
 
 Limited road connectivity and access isolation can change how a village coordinates a response. A team nearby on a map is not necessarily reachable; a closed crossing can make a longer road route necessary, or make the hamlet unreachable. GramResQ makes these constraints visible rather than using a city-centric straight-line estimate.
@@ -75,4 +77,5 @@ Original smart-city version remains in Git history and branch `legacy-urban-v2`.
 
 - 13 automated domain and real HTTP API tests covering validation, scoring, blocked links, route eligibility, team release, state transitions, shelter limits, session isolation and reset.
 - Local production build succeeds and a real Chromium browser smoke exercise validates report entry, assignment confirmation, status flow, blocked links, shelter occupancy, reset and desktop/mobile layout. To repeat after building: `npx playwright install chromium`, then `node scripts/ui-smoke.mjs`. Optional `CHROMIUM_PATH` and `CHROMIUM_ARGS` environment variables support a preinstalled executable.
+- Live Render deployment verified: health HTTP 200, production frontend bundle, isolated exercise sessions, simulated assignment and resolution, shelter update and reset. npm audit (runtime dependencies) returned zero vulnerabilities at release.
 - No real Mongo instance was available for integration verification; memory mode is the tested deployment mode.
