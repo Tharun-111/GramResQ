@@ -1,0 +1,30 @@
+import express from 'express';
+import { fileURLToPath } from 'node:url';
+import { policies, severities, initial, addIncident,options,assign,transition,release,roadChange,shelterChange,DomainError } from './domain.js';
+const dist=fileURLToPath(new URL('../frontend/dist/',import.meta.url));
+export function createApp(store){
+  const app=express();app.disable('x-powered-by');
+  app.use((req,res,next)=>{res.set({'X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','X-Frame-Options':'DENY','Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"});next();});
+  app.use(express.json({limit:'12kb'}));
+  app.use('/api',(req,res,next)=>{res.set('Cache-Control','no-store');next();});
+  app.get('/health',(req,res)=>res.json({ok:true,app:'GramResQ',version:'3.0.0',mode:store.mode,simulation:true}));
+  app.get('/api/catalog',(req,res)=>res.json({types:Object.keys(policies),severities,sessionMinutes:60}));
+  app.post('/api/session',async(req,res)=>res.status(201).json({token:await store.create()}));
+  const token=req=>req.get('x-exercise-token');
+  const read=req=>store.read(token(req));
+  const change=(req,fn)=>store.mutate(token(req),fn);
+  app.get('/api/state',async(req,res)=>res.json(await read(req)));
+  app.post('/api/incidents',async(req,res)=>res.status(201).json(await change(req,s=>addIncident(s,req.body??{}))));
+  app.get('/api/incidents/:id/options',async(req,res)=>res.json(options(await read(req),req.params.id)));
+  app.post('/api/incidents/:id/assign',async(req,res)=>res.json(await change(req,s=>assign(s,req.params.id,req.body?.resourceId))));
+  app.post('/api/incidents/:id/status',async(req,res)=>res.json(await change(req,s=>transition(s,req.params.id,req.body?.status))));
+  app.post('/api/incidents/:id/release',async(req,res)=>res.json(await change(req,s=>release(s,req.params.id))));
+  app.patch('/api/roads/:id',async(req,res)=>res.json(await change(req,s=>roadChange(s,req.params.id,req.body?.open))));
+  app.patch('/api/shelters/:id',async(req,res)=>res.json(await change(req,s=>shelterChange(s,req.params.id,req.body?.delta))));
+  app.post('/api/reset',async(req,res)=>{await change(req,s=>{Object.assign(s,initial());});res.json({ok:true});});
+  app.use('/api',(req,res)=>res.status(404).json({message:'API endpoint not found.'}));
+  app.use(express.static(dist,{index:'index.html'}));
+  app.use((req,res)=>res.status(404).send('Not found'));
+  app.use((err,req,res,next)=>{if(err instanceof DomainError)return res.status(err.status).json({message:err.message});if(err.type==='entity.too.large')return res.status(413).json({message:'Request too large.'});if(err.type==='entity.parse.failed')return res.status(400).json({message:'Malformed JSON.'});console.error(err.message);res.status(500).json({message:'Exercise service error. Retry later.'});});
+  return app;
+}

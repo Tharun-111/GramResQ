@@ -1,23 +1,6 @@
-# Dependencies
 node_modules/
-*/node_modules/
-
-# Environment
-.env
-backend/.env
-
-# Build
 frontend/dist/
-frontend/build/
-
-# Logs
+.env
 *.log
-npm-debug.log*
-
-# OS
+test-results/
 .DS_Store
-Thumbs.db
-
-# Uploads
-backend/uploads/*
-!backend/uploads/.gitkeep

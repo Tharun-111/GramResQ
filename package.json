@@ -1,0 +1,22 @@
+{
+  "name": "gramresq-rural-response",
+  "version": "3.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Rural emergency coordination simulation, with explainable prioritization and road-aware resource planning",
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "build": "vite build",
+    "start": "node backend/server.js",
+    "dev": "vite --host 127.0.0.1"
+  },
+  "engines": { "node": ">=22 <25" },
+  "dependencies": {
+    "express": "5.3.0",
+    "mongodb": "8.0.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "vite": "8.4.6"
+  },
+  "devDependencies": { "playwright": "1.66.1" }
+}

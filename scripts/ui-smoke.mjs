@@ -1,0 +1,34 @@
+import { chromium } from 'playwright';
+import assert from 'node:assert/strict';
+import {createApp} from '../backend/app.js';
+import {MemoryStore} from '../backend/store.js';
+const server=createApp(new MemoryStore()).listen(0,'127.0.0.1');await new Promise(r=>server.once('listening',r));
+let browser;
+try{
+ browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{}),...(process.env.CHROMIUM_ARGS?{args:JSON.parse(process.env.CHROMIUM_ARGS)}:{})});
+ const page=await browser.newPage({viewport:{width:1280,height:900}});const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.goto('http://127.0.0.1:'+server.address().port);
+ await page.getByRole('heading',{name:'Prioritized report queue'}).waitFor();
+ await page.getByLabel('Compatible reachable team').selectOption('V2');
+ await page.getByRole('button',{name:'Confirm simulated assignment'}).click();
+ await page.getByRole('status').filter({hasText:'assignment confirmed'}).waitFor();
+ await page.getByRole('button',{name:'Mark in progress'}).click();await page.getByRole('button',{name:'Mark resolved'}).click();
+ await page.getByRole('status').filter({hasText:'resolved; team available'}).waitFor();
+ await page.getByRole('button',{name:'New report',exact:true}).click();
+ await page.getByLabel('Incident type').selectOption('Road / culvert blockage');
+ await page.getByLabel('Hamlet / locality').selectOption('HILLS');await page.getByLabel('Fictional exercise description').fill('Fictional blocked hill approach during training.');
+ await page.getByRole('button',{name:'Add exercise report'}).click();await page.getByRole('status').filter({hasText:'report created'}).waitFor();
+ await page.getByRole('button',{name:'Roads & resources'}).click();
+ const road=page.locator('article').filter({has:page.getByRole('heading',{name:'Hill Approach Road'})});await road.getByRole('button',{name:'Mark blocked'}).click();
+ await page.getByRole('status').filter({hasText:'road updated'}).waitFor();
+ await page.getByRole('button',{name:'Incident desk'}).click();await page.getByText('No compatible available team has an open route.',{exact:false}).waitFor();
+ await page.getByRole('button',{name:'Shelter register'}).click();await page.getByLabel('Occupancy change for Community school shelter').fill('5');
+ await page.locator('article').filter({has:page.getByRole('heading',{name:'Community school shelter'})}).getByRole('button',{name:'Adjust occupancy'}).click();
+ await page.getByText('27 / 80',{exact:true}).waitFor();
+ await page.getByRole('button',{name:'Reset exercise'}).click();await page.getByRole('button',{name:'Confirm reset'}).click();await page.getByRole('status').filter({hasText:'exercise reset'}).waitFor();
+ await page.getByRole('button',{name:'Incident desk'}).click();
+ await page.screenshot({path:'test-results/desktop.png',fullPage:true});
+ await page.setViewportSize({width:375,height:812});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+ await page.screenshot({path:'test-results/mobile.png',fullPage:true});assert.deepEqual(errors,[]);
+ console.log('PASS: real browser desktop and mobile, report, road-aware assignment, lifecycle, blocked link, shelter, reset.');
+}finally{await browser?.close();await new Promise(r=>server.close(r));}
